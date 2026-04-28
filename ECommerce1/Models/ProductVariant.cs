@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -11,7 +11,12 @@ namespace ECommerce.Models
         public int Id { get; set; }
         public string Name { get; set; }
         public decimal Price { get; set; }
-        public int Stock { get; set; }
+        public int TotalStock { get; set; }
+        public int ReservedStock { get; set; }
+        
+        [NotMapped]
+        public int AvailableStock => TotalStock - ReservedStock;
+
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
 
@@ -19,9 +24,10 @@ namespace ECommerce.Models
         [ForeignKey("ProductId")]
         public virtual Product Product { get; set; }
 
-        public string ImageId { get; set; } // Trong hình là image_id, bạn có thể chỉnh kiểu dữ liệu cho phù hợp
+        public string ImageId { get; set; } 
         
         public virtual ICollection<CartItem> CartItems { get; set; }
         public virtual ICollection<OrderItem> OrderItems { get; set; }
+        public virtual ICollection<InventoryTransaction> InventoryTransactions { get; set; }
     }
 }

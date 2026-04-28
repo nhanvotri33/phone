@@ -16,7 +16,7 @@ namespace ECommerce.Models
         public DateTime UpdatedAt { get; set; }
         public string ImageUrl { get; set; }
 
-        public virtual ICollection<Shop> Shops { get; set; }
-        public virtual ICollection<Category> Categories { get; set; }
+        public virtual ICollection<Shop>? Shops { get; set; }
+        public virtual ICollection<Category>? Categories { get; set; }
     }
 }

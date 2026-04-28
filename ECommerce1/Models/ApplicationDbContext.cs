@@ -1,4 +1,4 @@
-﻿using ECommerce1.Models;
+using ECommerce1.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using System;
@@ -33,6 +33,8 @@ namespace ECommerce.Models
         public DbSet<PromotionUsage> PromotionUsages { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
+        public DbSet<InventoryTransaction> InventoryTransactions { get; set; }
+
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {

@@ -1,9 +1,11 @@
-﻿using ECommerce.Models;
+using ECommerce.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.OpenApi.Models;
+using ECommerce1.Services;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,7 +13,16 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
-// Cấu hình Swagger để có thể nhập Token khi test API
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", builder =>
+    {
+        builder.AllowAnyOrigin()
+               .AllowAnyMethod()
+               .AllowAnyHeader();
+    });
+});
+
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "ECommerce API", Version = "v1" });
@@ -39,10 +50,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<IFileService, FileService>();
 
-// 2. Cấu hình JWT Authentication (BẮT BUỘC PHẢI THÊM)
 var jwtKey = builder.Configuration["Jwt:Key"];
-if (string.IsNullOrEmpty(jwtKey)) jwtKey = "your_super_secret_key_make_it_long_enough"; // Backup key nếu config trống
+if (string.IsNullOrEmpty(jwtKey)) jwtKey = "your_super_secret_key_make_it_long_enough";
 
 builder.Services.AddAuthentication(options =>
 {
@@ -109,6 +120,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles(); // Cho phép truy cập ảnh trong wwwroot/uploads
+
+app.UseCors("AllowAll"); // Bật CORS trước Authentication
 
 // Thứ tự này rất quan trọng: Authentication trước, Authorization sau
 app.UseAuthentication();

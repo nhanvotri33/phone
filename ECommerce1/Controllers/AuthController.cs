@@ -75,9 +75,8 @@ namespace ECommerce1.Controllers
             await _context.SaveChangesAsync();
 
             // Sử dụng chính LoginRequest để làm object trả về
-            var response = new LoginRequest
+            var response = new LoginResponse
             {
-                Username = user.Username, // Trả về lại username cho đủ bộ
                 Token = accessToken,
                 RefreshToken = refreshToken,
                 Id = user.Id,

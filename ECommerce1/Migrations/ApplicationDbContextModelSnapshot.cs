@@ -125,6 +125,41 @@ namespace ECommerce1.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("ECommerce.Models.InventoryTransaction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("QuantityChanged")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TransactionType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("VariantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VariantId");
+
+                    b.ToTable("InventoryTransactions");
+                });
+
             modelBuilder.Entity("ECommerce.Models.Order", b =>
                 {
                     b.Property<int>("Id")
@@ -226,6 +261,9 @@ namespace ECommerce1.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("ReservedStock")
+                        .HasColumnType("int");
+
                     b.Property<int>("ShopId")
                         .HasColumnType("int");
 
@@ -234,12 +272,12 @@ namespace ECommerce1.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
-                    b.Property<int>("Stock")
-                        .HasColumnType("int");
-
                     b.Property<string>("ThumbnailImage")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TotalStock")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -281,7 +319,10 @@ namespace ECommerce1.Migrations
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Stock")
+                    b.Property<int>("ReservedStock")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalStock")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("UpdatedAt")
@@ -650,6 +691,17 @@ namespace ECommerce1.Migrations
                     b.Navigation("ShopType");
                 });
 
+            modelBuilder.Entity("ECommerce.Models.InventoryTransaction", b =>
+                {
+                    b.HasOne("ECommerce.Models.ProductVariant", "ProductVariant")
+                        .WithMany("InventoryTransactions")
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProductVariant");
+                });
+
             modelBuilder.Entity("ECommerce.Models.Order", b =>
                 {
                     b.HasOne("ECommerce.Models.Promotion", "Promotion")
@@ -787,6 +839,8 @@ namespace ECommerce1.Migrations
             modelBuilder.Entity("ECommerce.Models.ProductVariant", b =>
                 {
                     b.Navigation("CartItems");
+
+                    b.Navigation("InventoryTransactions");
 
                     b.Navigation("OrderItems");
                 });
