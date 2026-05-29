@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -15,9 +15,7 @@ namespace ECommerce.Models
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
 
-        public int ShopTypeId { get; set; }
-        [ForeignKey("ShopTypeId")]
-        public virtual ShopType ShopType { get; set; }
+
 
         public string Description { get; set; }
         public string IconUrl { get; set; }

@@ -38,7 +38,6 @@ namespace ECommerce1.Controllers
                     IsActive = p.IsActive,
                     CreatedAt = p.CreatedAt,
                     UpdatedAt = p.UpdatedAt,
-                    ShopId = p.ShopId,
                     CategoryId = p.CategoryId,
                     ThumbnailImage = p.ThumbnailImage,
                     MainImage = p.MainImage,
@@ -70,7 +69,6 @@ namespace ECommerce1.Controllers
                 IsActive = product.IsActive,
                 CreatedAt = product.CreatedAt,
                 UpdatedAt = product.UpdatedAt,
-                ShopId = product.ShopId,
                 CategoryId = product.CategoryId,
                 ThumbnailImage = product.ThumbnailImage,
                 MainImage = product.MainImage,
@@ -83,10 +81,6 @@ namespace ECommerce1.Controllers
         [Authorize]
         public async Task<IActionResult> Create([FromBody] ProductRequest request)
         {
-            // Kiểm tra Shop có tồn tại không
-            if (!await _context.Shops.AnyAsync(s => s.Id == request.ShopId))
-                return BadRequest("Shop không tồn tại.");
-
             // Kiểm tra Category có tồn tại không
             if (!await _context.Categories.AnyAsync(c => c.Id == request.CategoryId))
                 return BadRequest("Category không tồn tại.");
@@ -102,7 +96,6 @@ namespace ECommerce1.Controllers
                 IsActive = request.IsActive,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
-                ShopId = request.ShopId,
                 CategoryId = request.CategoryId,
                 ThumbnailImage = request.ThumbnailImage,
                 MainImage = request.MainImage,
@@ -124,8 +117,6 @@ namespace ECommerce1.Controllers
             if (product == null)
                 return NotFound("Không tìm thấy sản phẩm.");
 
-            if (!await _context.Shops.AnyAsync(s => s.Id == request.ShopId))
-                return BadRequest("Shop không tồn tại.");
 
             if (!await _context.Categories.AnyAsync(c => c.Id == request.CategoryId))
                 return BadRequest("Category không tồn tại.");
@@ -139,7 +130,6 @@ namespace ECommerce1.Controllers
             product.TotalStock = request.TotalStock;
 
             product.IsActive = request.IsActive;
-            product.ShopId = request.ShopId;
             product.CategoryId = request.CategoryId;
             product.ThumbnailImage = request.ThumbnailImage;
             product.MainImage = request.MainImage;

@@ -31,7 +31,6 @@ namespace ECommerce1.Controllers
                     Id = c.Id,
                     Name = c.Name,
                     Slug = c.Slug,
-                    ShopTypeId = c.ShopTypeId,
                     Description = c.Description,
                     IconUrl = c.IconUrl,
                     IsActive = c.IsActive,
@@ -57,7 +56,6 @@ namespace ECommerce1.Controllers
                 Id = category.Id,
                 Name = category.Name,
                 Slug = category.Slug,
-                ShopTypeId = category.ShopTypeId,
                 Description = category.Description,
                 IconUrl = category.IconUrl,
                 IsActive = category.IsActive,
@@ -71,15 +69,10 @@ namespace ECommerce1.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create([FromBody] CategoryRequest request)
         {
-            // Kiểm tra ShopTypeId có tồn tại không
-            if (!await _context.ShopTypes.AnyAsync(st => st.Id == request.ShopTypeId))
-                return BadRequest("ShopType không tồn tại.");
-
             var newCategory = new Category
             {
                 Name = request.Name,
                 Slug = request.Slug,
-                ShopTypeId = request.ShopTypeId,
                 Description = request.Description,
                 IconUrl = request.IconUrl,
                 MetaTitle = request.MetaTitle,
@@ -104,12 +97,9 @@ namespace ECommerce1.Controllers
             if (category == null)
                 return NotFound("Không tìm thấy danh mục.");
 
-            if (!await _context.ShopTypes.AnyAsync(st => st.Id == request.ShopTypeId))
-                return BadRequest("ShopType không tồn tại.");
 
             category.Name = request.Name;
             category.Slug = request.Slug;
-            category.ShopTypeId = request.ShopTypeId;
             category.Description = request.Description;
             category.IconUrl = request.IconUrl;
             category.MetaTitle = request.MetaTitle;

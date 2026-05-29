@@ -23,9 +23,7 @@ namespace ECommerce.Models
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
 
-        public int ShopId { get; set; }
-        [ForeignKey("ShopId")]
-        public virtual Shop Shop { get; set; }
+
 
         public int CategoryId { get; set; }
         [ForeignKey("CategoryId")]

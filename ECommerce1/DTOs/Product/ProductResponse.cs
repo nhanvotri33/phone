@@ -15,7 +15,6 @@ namespace ECommerce1.DTOs.Product
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
-        public int ShopId { get; set; }
         public int CategoryId { get; set; }
         public string ThumbnailImage { get; set; }
         public string MainImage { get; set; }

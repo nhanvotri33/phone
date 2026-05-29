@@ -104,9 +104,6 @@ namespace ECommerce1.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("ShopTypeId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -116,8 +113,6 @@ namespace ECommerce1.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ShopTypeId");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -264,9 +259,6 @@ namespace ECommerce1.Migrations
                     b.Property<int>("ReservedStock")
                         .HasColumnType("int");
 
-                    b.Property<int>("ShopId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -285,8 +277,6 @@ namespace ECommerce1.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
-
-                    b.HasIndex("ShopId");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -475,110 +465,6 @@ namespace ECommerce1.Migrations
                     b.ToTable("ShippingInfos");
                 });
 
-            modelBuilder.Entity("ECommerce.Models.Shop", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
-
-                    b.Property<string>("Address")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("BannerImage")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("BusinessLicenseNumber")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("BusinessLicenseUrl")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("CoverImage")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsApproved")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("LogoUrl")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<Guid>("OwnerId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("ShopTypeId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Slug")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
-
-                    b.Property<string>("TaxCode")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ShopTypeId");
-
-                    b.HasIndex("Slug")
-                        .IsUnique();
-
-                    b.ToTable("Shops");
-                });
-
-            modelBuilder.Entity("ECommerce.Models.ShopType", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("ImageUrl")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Slug")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("ShopTypes");
-                });
-
             modelBuilder.Entity("ECommerce1.Models.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -686,17 +572,6 @@ namespace ECommerce1.Migrations
                     b.Navigation("ProductVariant");
                 });
 
-            modelBuilder.Entity("ECommerce.Models.Category", b =>
-                {
-                    b.HasOne("ECommerce.Models.ShopType", "ShopType")
-                        .WithMany("Categories")
-                        .HasForeignKey("ShopTypeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("ShopType");
-                });
-
             modelBuilder.Entity("ECommerce.Models.InventoryTransaction", b =>
                 {
                     b.HasOne("ECommerce.Models.ProductVariant", "ProductVariant")
@@ -754,15 +629,7 @@ namespace ECommerce1.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("ECommerce.Models.Shop", "Shop")
-                        .WithMany("Products")
-                        .HasForeignKey("ShopId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.Navigation("Category");
-
-                    b.Navigation("Shop");
                 });
 
             modelBuilder.Entity("ECommerce.Models.ProductVariant", b =>
@@ -796,17 +663,6 @@ namespace ECommerce1.Migrations
                         .IsRequired();
 
                     b.Navigation("Product");
-                });
-
-            modelBuilder.Entity("ECommerce.Models.Shop", b =>
-                {
-                    b.HasOne("ECommerce.Models.ShopType", "ShopType")
-                        .WithMany("Shops")
-                        .HasForeignKey("ShopTypeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("ShopType");
                 });
 
             modelBuilder.Entity("ECommerce1.Models.RefreshToken", b =>
@@ -861,18 +717,6 @@ namespace ECommerce1.Migrations
             modelBuilder.Entity("ECommerce.Models.ShippingInfo", b =>
                 {
                     b.Navigation("Orders");
-                });
-
-            modelBuilder.Entity("ECommerce.Models.Shop", b =>
-                {
-                    b.Navigation("Products");
-                });
-
-            modelBuilder.Entity("ECommerce.Models.ShopType", b =>
-                {
-                    b.Navigation("Categories");
-
-                    b.Navigation("Shops");
                 });
 
             modelBuilder.Entity("ECommerce1.Models.User", b =>

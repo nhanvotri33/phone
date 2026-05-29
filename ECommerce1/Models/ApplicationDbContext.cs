@@ -18,8 +18,7 @@ namespace ECommerce.Models
         }
 
         // --- DbSet Definitions ---
-        public DbSet<ShopType> ShopTypes { get; set; }
-        public DbSet<Shop> Shops { get; set; }
+
         public DbSet<Category> Categories { get; set; }
         public DbSet<Product> Products { get; set; }
         public DbSet<ProductVariant> ProductVariants { get; set; }
@@ -66,10 +65,7 @@ namespace ECommerce.Models
                 entity.Property(c => c.Slug).HasMaxLength(255).IsRequired();
             });
 
-            modelBuilder.Entity<Shop>(entity => {
-                entity.HasIndex(s => s.Slug).IsUnique();
-                entity.Property(s => s.Slug).HasMaxLength(255).IsRequired();
-            });
+
 
             // 3. RELATIONSHIPS & CASCADE BEHAVIOR
 
@@ -89,10 +85,7 @@ namespace ECommerce.Models
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
-            // --- Product & Shop ---
-            modelBuilder.Entity<Product>()
-                .HasOne(p => p.Shop).WithMany(s => s.Products)
-                .HasForeignKey(p => p.ShopId).OnDelete(DeleteBehavior.Cascade);
+
 
             modelBuilder.Entity<Product>()
                 .HasOne(p => p.Category).WithMany(c => c.Products)
@@ -116,13 +109,7 @@ namespace ECommerce.Models
                 .HasForeignKey(oi => oi.VariantId).OnDelete(DeleteBehavior.Restrict);
 
             // --- General ---
-            modelBuilder.Entity<Shop>()
-                .HasOne(s => s.ShopType).WithMany(st => st.Shops)
-                .HasForeignKey(s => s.ShopTypeId).OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<Category>()
-                .HasOne(c => c.ShopType).WithMany(st => st.Categories)
-                .HasForeignKey(c => c.ShopTypeId).OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<PromotionUsage>()
                 .HasOne(pu => pu.Promotion).WithMany(p => p.PromotionUsages)
