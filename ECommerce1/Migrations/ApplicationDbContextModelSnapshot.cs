@@ -41,6 +41,8 @@ namespace ECommerce1.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("UserId");
+
                     b.ToTable("Carts");
                 });
 
@@ -166,13 +168,29 @@ namespace ECommerce1.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("OrderStatusId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("PromotionId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ShippingInfoId")
-                        .HasColumnType("int");
+                    b.Property<string>("ReceiverName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Status")
+                    b.Property<string>("ReceiverPhone")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ShippingAddressLine")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ShippingProvince")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ShippingWard")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -184,9 +202,11 @@ namespace ECommerce1.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrderStatusId");
+
                     b.HasIndex("PromotionId");
 
-                    b.HasIndex("ShippingInfoId");
+                    b.HasIndex("UserId");
 
                     b.ToTable("Orders");
                 });
@@ -218,6 +238,71 @@ namespace ECommerce1.Migrations
                     b.HasIndex("VariantId");
 
                     b.ToTable("OrderItems");
+                });
+
+            modelBuilder.Entity("ECommerce.Models.OrderStatus", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("OrderStatuses");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "Chờ thanh toán",
+                            Name = "Pending"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "Đang xử lý",
+                            Name = "Processing"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "Đang giao hàng",
+                            Name = "Shipping"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Đã giao",
+                            Name = "Completed"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Description = "Đã hủy",
+                            Name = "Cancelled"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Description = "Giao thất bại/ Hoàn hàng",
+                            Name = "Return_failed"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Description = "Đổi trả/ Hoàn tiền",
+                            Name = "Refunded"
+                        });
                 });
 
             modelBuilder.Entity("ECommerce.Models.Product", b =>
@@ -386,7 +471,35 @@ namespace ECommerce1.Migrations
 
                     b.HasIndex("PromotionId");
 
+                    b.HasIndex("UserId");
+
                     b.ToTable("PromotionUsages");
+                });
+
+            modelBuilder.Entity("ECommerce.Models.Province", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CodeName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Provinces");
                 });
 
             modelBuilder.Entity("ECommerce.Models.Review", b =>
@@ -397,6 +510,9 @@ namespace ECommerce1.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
 
+                    b.Property<string>("AdminReply")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Comment")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -404,11 +520,17 @@ namespace ECommerce1.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("bit");
+
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
                     b.Property<int>("Rating")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("RepliedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
@@ -416,6 +538,8 @@ namespace ECommerce1.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProductId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("Reviews");
                 });
@@ -442,10 +566,6 @@ namespace ECommerce1.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Province")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("RecipientName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -456,13 +576,51 @@ namespace ECommerce1.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("Ward")
+                    b.Property<string>("WardId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("WardId");
+
                     b.ToTable("ShippingInfos");
+                });
+
+            modelBuilder.Entity("ECommerce.Models.Ward", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CodeName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("ProvinceId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProvinceId");
+
+                    b.ToTable("Wards");
                 });
 
             modelBuilder.Entity("ECommerce1.Models.RefreshToken", b =>
@@ -530,6 +688,12 @@ namespace ECommerce1.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ResetPasswordToken")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ResetPasswordTokenExpiry")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -551,6 +715,17 @@ namespace ECommerce1.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("ECommerce.Models.Cart", b =>
+                {
+                    b.HasOne("ECommerce1.Models.User", "User")
+                        .WithMany("Carts")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ECommerce.Models.CartItem", b =>
@@ -585,21 +760,29 @@ namespace ECommerce1.Migrations
 
             modelBuilder.Entity("ECommerce.Models.Order", b =>
                 {
+                    b.HasOne("ECommerce.Models.OrderStatus", "OrderStatus")
+                        .WithMany("Orders")
+                        .HasForeignKey("OrderStatusId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("ECommerce.Models.Promotion", "Promotion")
                         .WithMany("Orders")
                         .HasForeignKey("PromotionId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .IsRequired();
 
-                    b.HasOne("ECommerce.Models.ShippingInfo", "ShippingInfo")
+                    b.HasOne("ECommerce1.Models.User", "User")
                         .WithMany("Orders")
-                        .HasForeignKey("ShippingInfoId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("OrderStatus");
 
                     b.Navigation("Promotion");
 
-                    b.Navigation("ShippingInfo");
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ECommerce.Models.OrderItem", b =>
@@ -651,7 +834,15 @@ namespace ECommerce1.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("ECommerce1.Models.User", "User")
+                        .WithMany("PromotionUsages")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("Promotion");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("ECommerce.Models.Review", b =>
@@ -662,7 +853,45 @@ namespace ECommerce1.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("ECommerce1.Models.User", "User")
+                        .WithMany("Reviews")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("Product");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ECommerce.Models.ShippingInfo", b =>
+                {
+                    b.HasOne("ECommerce1.Models.User", "User")
+                        .WithMany("ShippingInfos")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ECommerce.Models.Ward", "Ward")
+                        .WithMany("ShippingInfos")
+                        .HasForeignKey("WardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("Ward");
+                });
+
+            modelBuilder.Entity("ECommerce.Models.Ward", b =>
+                {
+                    b.HasOne("ECommerce.Models.Province", "Province")
+                        .WithMany("Wards")
+                        .HasForeignKey("ProvinceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Province");
                 });
 
             modelBuilder.Entity("ECommerce1.Models.RefreshToken", b =>
@@ -691,6 +920,11 @@ namespace ECommerce1.Migrations
                     b.Navigation("OrderItems");
                 });
 
+            modelBuilder.Entity("ECommerce.Models.OrderStatus", b =>
+                {
+                    b.Navigation("Orders");
+                });
+
             modelBuilder.Entity("ECommerce.Models.Product", b =>
                 {
                     b.Navigation("ProductVariants");
@@ -714,14 +948,29 @@ namespace ECommerce1.Migrations
                     b.Navigation("PromotionUsages");
                 });
 
-            modelBuilder.Entity("ECommerce.Models.ShippingInfo", b =>
+            modelBuilder.Entity("ECommerce.Models.Province", b =>
                 {
-                    b.Navigation("Orders");
+                    b.Navigation("Wards");
+                });
+
+            modelBuilder.Entity("ECommerce.Models.Ward", b =>
+                {
+                    b.Navigation("ShippingInfos");
                 });
 
             modelBuilder.Entity("ECommerce1.Models.User", b =>
                 {
+                    b.Navigation("Carts");
+
+                    b.Navigation("Orders");
+
+                    b.Navigation("PromotionUsages");
+
                     b.Navigation("RefreshTokens");
+
+                    b.Navigation("Reviews");
+
+                    b.Navigation("ShippingInfos");
                 });
 #pragma warning restore 612, 618
         }

@@ -49,6 +49,47 @@ namespace ECommerce1.Controllers
             return Ok(response);
         }
 
+        // ================= CẬP NHẬT THÔNG TIN CÁ NHÂN (VÀ MẬT KHẨU) =================
+        [HttpPut("me")]
+        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest request)
+        {
+            var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(userIdString, out Guid userId))
+                return Unauthorized();
+
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null)
+                return NotFound("Không tìm thấy người dùng.");
+
+            // Kiểm tra trùng Email nếu có thay đổi Email
+            if (!string.IsNullOrEmpty(request.Email) && request.Email != user.Email)
+            {
+                bool emailExists = await _context.Users.AnyAsync(u => u.Email == request.Email && u.Id != userId);
+                if (emailExists) return BadRequest("Email này đã được sử dụng bởi tài khoản khác.");
+                user.Email = request.Email;
+            }
+
+            // Nếu người dùng nhập mật khẩu mới, tiến hành đổi mật khẩu
+            if (!string.IsNullOrEmpty(request.NewPassword))
+            {
+                if (string.IsNullOrEmpty(request.OldPassword))
+                    return BadRequest("Vui lòng nhập mật khẩu cũ để đổi mật khẩu mới.");
+
+                var hasher = new Microsoft.AspNetCore.Identity.PasswordHasher<ECommerce1.Models.User>();
+                var result = hasher.VerifyHashedPassword(user, user.PasswordHash, request.OldPassword);
+                
+                if (result == Microsoft.AspNetCore.Identity.PasswordVerificationResult.Failed)
+                    return BadRequest("Mật khẩu hiện tại không chính xác.");
+
+                user.PasswordHash = hasher.HashPassword(user, request.NewPassword);
+            }
+
+            user.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            return Ok("Cập nhật thông tin cá nhân thành công.");
+        }
+
         // ================= ĐỔI MẬT KHẨU CÁ NHÂN =================
         [HttpPut("change-password")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)

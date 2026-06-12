@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập - PhoneStore</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+    <header>
+        <a href="/" class="logo">PhoneStore</a>
+    </header>
+
+    <div class="container">
+        <div class="form-container">
+            <h2 class="text-center mb-2">Đăng nhập</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">Tên đăng nhập</label>
+                    <input type="text" id="username" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Mật khẩu</label>
+                    <input type="password" id="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%">Đăng nhập</button>
+                <div class="text-center mt-1">
+                    <a href="/forgot-password.html" style="font-size: 0.9rem; color: var(--accent-hover);">Quên mật khẩu?</a>
+                </div>
+                
+                <hr style="margin: 1.5rem 0; border: 0; border-top: 1px solid var(--border-color);">
+                
+                <!-- Nút Đăng nhập bằng Google -->
+                <div id="g_id_onload"
+                     data-client_id="702529174883-iffoamg48nsk77o02opdvoptl2rhnecb.apps.googleusercontent.com"
+                     data-context="signin"
+                     data-ux_mode="popup"
+                     data-callback="handleCredentialResponse"
+                     data-auto_prompt="false">
+                </div>
+
+                <div class="g_id_signin"
+                     data-type="standard"
+                     data-shape="rectangular"
+                     data-theme="outline"
+                     data-text="signin_with"
+                     data-size="large"
+                     data-logo_alignment="left"
+                     style="display: flex; justify-content: center; width: 100%;">
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+
+            try {
+                const res = await fetchApi('/Auth/login', {
+                    method: 'POST',
+                    body: JSON.stringify({ username: u, password: p })
+                });
+
+                if (res && res.token) {
+                    setToken(res.token);
+                    localStorage.setItem('username', u);
+                    localStorage.setItem('role', res.role);
+                    showToast('Đăng nhập thành công!');
+                    setTimeout(() => window.location.href = '/', 1000);
+                }
+            } catch (err) {
+                // error already handled in app.js
+            }
+        });
+
+        // Hàm xử lý sau khi Google xác thực thành công
+        async function handleCredentialResponse(response) {
+            try {
+                const res = await fetchApi('/Auth/google-login', {
+                    method: 'POST',
+                    body: JSON.stringify({ idToken: response.credential })
+                });
+
+                if (res && res.token) {
+                    setToken(res.token);
+                    
+                    // Giải mã JWT của Google để lấy Tên người dùng hiển thị cho đẹp
+                    const payload = JSON.parse(atob(response.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+                    
+                    localStorage.setItem('username', payload.name || 'Khách hàng'); 
+                    localStorage.setItem('role', res.role);
+                    
+                    showToast('Đăng nhập bằng Google thành công!');
+                    setTimeout(() => window.location.href = '/', 1000);
+                }
+            } catch (err) {
+                // error already handled in app.js
+            }
+        }
+    </script>
+</body>
+</html>

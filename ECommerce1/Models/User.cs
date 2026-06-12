@@ -1,4 +1,4 @@
-﻿
+
 namespace ECommerce1.Models
 {
     public class User
@@ -21,6 +21,9 @@ namespace ECommerce1.Models
         public int FailedLoginCount { get; set; } = 0;
         public DateTime? LockoutEnd { get; set; }
 
+        public string? ResetPasswordToken { get; set; }
+        public DateTime? ResetPasswordTokenExpiry { get; set; }
+
         // Audit
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
@@ -28,5 +31,10 @@ namespace ECommerce1.Models
 
         // Navigation
         public ICollection<RefreshToken>? RefreshTokens { get; set; }
+        public virtual ICollection<ECommerce.Models.Cart>? Carts { get; set; }
+        public virtual ICollection<ECommerce.Models.Review>? Reviews { get; set; }
+        public virtual ICollection<ECommerce.Models.Order>? Orders { get; set; }
+        public virtual ICollection<ECommerce.Models.ShippingInfo>? ShippingInfos { get; set; }
+        public virtual ICollection<ECommerce.Models.PromotionUsage>? PromotionUsages { get; set; }
     }
 }

@@ -33,7 +33,9 @@ namespace ECommerce.Models
         public DbSet<User> Users { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
         public DbSet<InventoryTransaction> InventoryTransactions { get; set; }
-
+        public DbSet<OrderStatus> OrderStatuses { get; set; }
+        public DbSet<Province> Provinces { get; set; }
+        public DbSet<Ward> Wards { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -46,6 +48,17 @@ namespace ECommerce.Models
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // Seed OrderStatus
+            modelBuilder.Entity<OrderStatus>().HasData(
+                new OrderStatus { Id = 1, Name = "Pending", Description = "Chờ thanh toán" },
+                new OrderStatus { Id = 2, Name = "Processing", Description = "Đang xử lý" },
+                new OrderStatus { Id = 3, Name = "Shipping", Description = "Đang giao hàng" },
+                new OrderStatus { Id = 4, Name = "Completed", Description = "Đã giao" },
+                new OrderStatus { Id = 5, Name = "Cancelled", Description = "Đã hủy" },
+                new OrderStatus { Id = 6, Name = "Return_failed", Description = "Giao thất bại/ Hoàn hàng" },
+                new OrderStatus { Id = 7, Name = "Refunded", Description = "Đổi trả/ Hoàn tiền" }
+            );
 
             // 1. DECIMAL PRECISION
             modelBuilder.Entity<Product>().Property(p => p.BasePrice).HasColumnType("decimal(18,2)");
@@ -79,10 +92,6 @@ namespace ECommerce.Models
                     .HasForeignKey(o => o.PromotionId)
                     .OnDelete(DeleteBehavior.SetNull);
 
-                entity.HasOne(o => o.ShippingInfo)
-                    .WithMany(si => si.Orders)
-                    .HasForeignKey(o => o.ShippingInfoId)
-                    .OnDelete(DeleteBehavior.Restrict);
             });
 
 

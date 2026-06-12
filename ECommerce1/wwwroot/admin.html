@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản trị Đơn hàng - PhoneStore</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <a href="/" class="logo">PhoneStore Admin</a>
+        <nav>
+            <a href="/admin.html" style="color: var(--accent-hover)">Đơn hàng</a>
+            <a href="/admin-products.html">Sản phẩm</a>
+            <a href="/">Về Trang Chủ</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h2 class="mb-2">Danh sách Đơn đặt hàng</h2>
+        
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mã ĐH</th>
+                        <th>Ngày đặt</th>
+                        <th>Khách hàng</th>
+                        <th>Địa chỉ giao</th>
+                        <th>Tổng tiền</th>
+                        <th>Trạng thái</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody id="orders-tbody">
+                    <tr><td colspan="7" class="text-center">Đang tải danh sách đơn hàng...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="/js/app.js"></script>
+    <script>
+        function getStatusSelect(orderId, currentStatusId) {
+            const statuses = [
+                { id: 1, name: "Chờ thanh toán" },
+                { id: 2, name: "Đang xử lý" },
+                { id: 3, name: "Đang giao hàng" },
+                { id: 4, name: "Đã giao" },
+                { id: 5, name: "Đã hủy" },
+                { id: 6, name: "Giao thất bại/ Hoàn hàng" },
+                { id: 7, name: "Đổi trả/ Hoàn tiền" }
+            ];
+
+            let optionsHtml = '';
+            statuses.forEach(s => {
+                const selected = s.id === currentStatusId ? 'selected' : '';
+                optionsHtml += `<option value="${s.id}" ${selected}>${s.name}</option>`;
+            });
+
+            return `<select class="form-input" style="padding: 0.25rem; font-size: 0.85rem;" onchange="updateOrderStatus(${orderId}, this.value)">
+                        ${optionsHtml}
+                    </select>`;
+        }
+
+        async function updateOrderStatus(orderId, newStatusId) {
+            try {
+                await fetchApi(`/Order/${orderId}/status`, {
+                    method: 'PUT',
+                    body: JSON.stringify(parseInt(newStatusId))
+                });
+                alert('Cập nhật trạng thái thành công!');
+                loadOrders(); // Tải lại danh sách
+            } catch (err) {
+                alert('Lỗi cập nhật trạng thái: ' + err.message);
+                loadOrders(); // Tải lại để reset select
+            }
+        }
+
+        async function loadOrders() {
+            try {
+                const orders = await fetchApi('/Order');
+                const tbody = document.getElementById('orders-tbody');
+                
+                if (!orders || orders.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center">Chưa có đơn hàng nào</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                orders.forEach(order => {
+                    const tr = document.createElement('tr');
+                    
+                    // Format date
+                    const dateObj = new Date(order.createdAt);
+                    const dateStr = dateObj.toLocaleDateString('vi-VN') + ' ' + dateObj.toLocaleTimeString('vi-VN');
+                    
+                    let itemsHtml = order.items.map(i => `${i.quantity}x ${i.productName}`).join('<br>');
+                    
+                    tr.innerHTML = `
+                        <td>#${order.id}</td>
+                        <td>${dateStr}</td>
+                        <td>User ${order.userId.substring(0, 8)}...</td>
+                        <td><small>${order.shippingAddress}</small></td>
+                        <td style="font-weight: 600; color: var(--accent-hover)">
+                            ${new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(order.totalPrice)}
+                        </td>
+                        <td>${getStatusSelect(order.id, order.statusId)}</td>
+                        <td><small style="color: var(--text-secondary)">${itemsHtml}</small></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error(err);
+                if (err.message && err.message.includes('quyền')) {
+                    document.getElementById('orders-tbody').innerHTML = '<tr><td colspan="7" class="text-center" style="color: var(--danger-color)">Bạn không có quyền truy cập trang này (Yêu cầu quyền Admin).</td></tr>';
+                } else {
+                    document.getElementById('orders-tbody').innerHTML = '<tr><td colspan="7" class="text-center">Lỗi tải danh sách đơn hàng</td></tr>';
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadOrders);
+    </script>
+</body>
+</html>

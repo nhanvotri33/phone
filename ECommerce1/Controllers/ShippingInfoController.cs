@@ -31,6 +31,7 @@ namespace ECommerce1.Controllers
                 return Unauthorized();
 
             var infos = await _context.ShippingInfos
+                .Include(s => s.Ward).ThenInclude(w => w.Province)
                 .Where(s => s.UserId == userId)
                 .OrderByDescending(s => s.IsDefault) // Địa chỉ mặc định xếp lên đầu
                 .ThenByDescending(s => s.CreatedAt)
@@ -40,8 +41,10 @@ namespace ECommerce1.Controllers
                     RecipientName = s.RecipientName,
                     PhoneNumber = s.PhoneNumber,
                     AddressLine = s.AddressLine,
-                    Ward = s.Ward,
-                    Province = s.Province,
+                    WardId = s.WardId,
+                    WardName = s.Ward != null ? s.Ward.Name : "",
+                    ProvinceId = s.Ward != null ? s.Ward.ProvinceId : "",
+                    ProvinceName = s.Ward != null && s.Ward.Province != null ? s.Ward.Province.Name : "",
                     IsDefault = s.IsDefault,
                     CreatedAt = s.CreatedAt,
                     UpdatedAt = s.UpdatedAt
@@ -84,8 +87,7 @@ namespace ECommerce1.Controllers
                 RecipientName = request.RecipientName,
                 PhoneNumber = request.PhoneNumber,
                 AddressLine = request.AddressLine,
-                Ward = request.Ward,
-                Province = request.Province,
+                WardId = request.WardId,
                 IsDefault = request.IsDefault,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
@@ -105,13 +107,15 @@ namespace ECommerce1.Controllers
             if (!Guid.TryParse(userIdString, out Guid userId))
                 return Unauthorized();
 
-            var info = await _context.ShippingInfos.FindAsync(id);
+            var info = await _context.ShippingInfos
+                .FirstOrDefaultAsync(s => s.Id == id);
             
             if (info == null)
                 return NotFound("Không tìm thấy địa chỉ này.");
 
             if (info.UserId != userId)
                 return StatusCode(403, "Bạn không có quyền sửa địa chỉ của người khác.");
+
 
             // Nếu cập nhật thành mặc định, bỏ mặc định ở các địa chỉ khác
             if (request.IsDefault && !info.IsDefault)
@@ -129,8 +133,7 @@ namespace ECommerce1.Controllers
             info.RecipientName = request.RecipientName;
             info.PhoneNumber = request.PhoneNumber;
             info.AddressLine = request.AddressLine;
-            info.Ward = request.Ward;
-            info.Province = request.Province;
+            info.WardId = request.WardId;
             info.IsDefault = request.IsDefault;
             info.UpdatedAt = DateTime.UtcNow;
 
@@ -148,7 +151,6 @@ namespace ECommerce1.Controllers
                 return Unauthorized();
 
             var info = await _context.ShippingInfos
-                .Include(s => s.Orders) // Kiểm tra xem địa chỉ này đã có đơn hàng nào dùng chưa
                 .FirstOrDefaultAsync(s => s.Id == id);
 
             if (info == null)
@@ -157,8 +159,6 @@ namespace ECommerce1.Controllers
             if (info.UserId != userId)
                 return StatusCode(403, "Bạn không có quyền xóa địa chỉ của người khác.");
 
-            if (info.Orders != null && info.Orders.Any())
-                return BadRequest("Không thể xóa địa chỉ này vì nó đã được lưu trong lịch sử giao hàng của các đơn hàng cũ.");
 
             _context.ShippingInfos.Remove(info);
             await _context.SaveChangesAsync();

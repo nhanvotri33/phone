@@ -34,26 +34,67 @@ namespace ECommerce1.Controllers
                 .Include(o => o.OrderItems)
                     .ThenInclude(oi => oi.ProductVariant)
                         .ThenInclude(pv => pv.Product)
-                .Include(o => o.ShippingInfo)
                 .Include(o => o.Promotion)
+                .Include(o => o.OrderStatus)
                 .Where(o => o.UserId == userId)
                 .OrderByDescending(o => o.CreatedAt)
                 .Select(o => new OrderResponse
                 {
                     Id = o.Id,
-                    Status = o.Status,
+                    StatusId = o.OrderStatusId,
+                    StatusName = o.OrderStatus != null ? o.OrderStatus.Description : "Không xác định",
                     TotalPrice = o.TotalPrice,
                     CreatedAt = o.CreatedAt,
                     UserId = o.UserId,
-                    ShippingInfoId = o.ShippingInfoId,
-                    ShippingAddress = o.ShippingInfo != null ? $"{o.ShippingInfo.AddressLine}, {o.ShippingInfo.Ward}, {o.ShippingInfo.Province}" : "",
+                    ReceiverName = o.ReceiverName,
+                    ReceiverPhone = o.ReceiverPhone,
+                    ShippingAddress = $"{o.ShippingAddressLine}, {o.ShippingWard}, {o.ShippingProvince}",
                     PromotionCode = o.Promotion != null ? o.Promotion.Code : null,
                     Items = o.OrderItems.Select(oi => new OrderItemResponse
                     {
                         Id = oi.Id,
                         VariantId = oi.VariantId,
-                        ProductName = oi.ProductVariant.Product.Name,
-                        VariantName = oi.ProductVariant.Name,
+                        ProductName = oi.ProductVariant != null && oi.ProductVariant.Product != null ? oi.ProductVariant.Product.Name : "Sản phẩm không rõ",
+                        VariantName = oi.ProductVariant != null ? oi.ProductVariant.Name : "Biến thể không rõ",
+                        Quantity = oi.Quantity,
+                        PriceAtPurchase = oi.PriceAtPurchase
+                    }).ToList()
+                })
+                .ToListAsync();
+
+            return Ok(orders);
+        }
+
+        // ================= XEM TẤT CẢ ĐƠN HÀNG (ADMIN) =================
+        [HttpGet]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> GetAllOrders()
+        {
+            var orders = await _context.Orders
+                .Include(o => o.OrderItems)
+                    .ThenInclude(oi => oi.ProductVariant)
+                        .ThenInclude(pv => pv.Product)
+                .Include(o => o.Promotion)
+                .Include(o => o.OrderStatus)
+                .OrderByDescending(o => o.CreatedAt)
+                .Select(o => new OrderResponse
+                {
+                    Id = o.Id,
+                    StatusId = o.OrderStatusId,
+                    StatusName = o.OrderStatus != null ? o.OrderStatus.Description : "Không xác định",
+                    TotalPrice = o.TotalPrice,
+                    CreatedAt = o.CreatedAt,
+                    UserId = o.UserId,
+                    ReceiverName = o.ReceiverName,
+                    ReceiverPhone = o.ReceiverPhone,
+                    ShippingAddress = $"{o.ShippingAddressLine}, {o.ShippingWard}, {o.ShippingProvince}",
+                    PromotionCode = o.Promotion != null ? o.Promotion.Code : null,
+                    Items = o.OrderItems.Select(oi => new OrderItemResponse
+                    {
+                        Id = oi.Id,
+                        VariantId = oi.VariantId,
+                        ProductName = oi.ProductVariant != null && oi.ProductVariant.Product != null ? oi.ProductVariant.Product.Name : "Sản phẩm không rõ",
+                        VariantName = oi.ProductVariant != null ? oi.ProductVariant.Name : "Biến thể không rõ",
                         Quantity = oi.Quantity,
                         PriceAtPurchase = oi.PriceAtPurchase
                     }).ToList()
@@ -130,16 +171,40 @@ namespace ECommerce1.Controllers
 
             decimal finalPrice = subTotal - discountValue;
 
-            // 5. Xử lý địa chỉ giao hàng (ShippingInfo)
-            int shippingInfoId = 0;
+            // 5. Xử lý địa chỉ giao hàng (Snapshot)
+            string receiverName = "";
+            string receiverPhone = "";
+            string shippingAddressLine = "";
+            string shippingWard = "";
+            string shippingProvince = "";
+
             if (request.ShippingInfoId.HasValue && request.ShippingInfoId.Value > 0)
             {
-                shippingInfoId = request.ShippingInfoId.Value;
+                var shippingInfo = await _context.ShippingInfos
+                    .Include(s => s.Ward).ThenInclude(w => w.Province)
+                    .FirstOrDefaultAsync(s => s.Id == request.ShippingInfoId.Value);
+
+                if (shippingInfo == null || shippingInfo.UserId != userId)
+                    return BadRequest("Địa chỉ không hợp lệ.");
+
+                receiverName = shippingInfo.RecipientName;
+                receiverPhone = shippingInfo.PhoneNumber;
+                shippingAddressLine = shippingInfo.AddressLine;
+                shippingWard = shippingInfo.Ward != null ? shippingInfo.Ward.Name : "";
+                shippingProvince = shippingInfo.Ward != null && shippingInfo.Ward.Province != null ? shippingInfo.Ward.Province.Name : "";
             }
             else
             {
                 if (string.IsNullOrEmpty(request.RecipientName) || string.IsNullOrEmpty(request.PhoneNumber) || string.IsNullOrEmpty(request.AddressLine))
                     return BadRequest("Vui lòng cung cấp đầy đủ thông tin giao hàng.");
+
+                var ward = await _context.Wards.Include(w => w.Province).FirstOrDefaultAsync(w => w.Id == request.WardId);
+
+                receiverName = request.RecipientName;
+                receiverPhone = request.PhoneNumber;
+                shippingAddressLine = request.AddressLine;
+                shippingWard = ward != null ? ward.Name : "";
+                shippingProvince = ward != null && ward.Province != null ? ward.Province.Name : "";
 
                 var newShipping = new ShippingInfo
                 {
@@ -147,25 +212,26 @@ namespace ECommerce1.Controllers
                     RecipientName = request.RecipientName,
                     PhoneNumber = request.PhoneNumber,
                     AddressLine = request.AddressLine,
-                    Ward = request.Ward,
-                    Province = request.Province,
+                    WardId = request.WardId,
                     IsDefault = true,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
                 _context.ShippingInfos.Add(newShipping);
-                await _context.SaveChangesAsync();
-                shippingInfoId = newShipping.Id;
             }
 
             // 6. Tạo đơn hàng (Order)
             var newOrder = new Order
             {
                 UserId = userId,
-                ShippingInfoId = shippingInfoId,
+                ReceiverName = receiverName,
+                ReceiverPhone = receiverPhone,
+                ShippingAddressLine = shippingAddressLine,
+                ShippingWard = shippingWard,
+                ShippingProvince = shippingProvince,
                 PromotionId = appliedPromotion?.Id,
                 TotalPrice = finalPrice,
-                Status = "Pending", // Đang chờ xác nhận
+                OrderStatusId = 1, // 1 = Pending (Chờ thanh toán)
                 CreatedAt = DateTime.UtcNow
             };
             _context.Orders.Add(newOrder);
@@ -209,6 +275,123 @@ namespace ECommerce1.Controllers
             await _context.SaveChangesAsync();
 
             return Ok(new { Message = "Đặt hàng thành công!", OrderId = newOrder.Id, TotalPaid = finalPrice });
+        }
+
+        // ================= HỦY ĐƠN HÀNG (DÀNH CHO KHÁCH HÀNG) =================
+        [HttpPut("{id}/cancel")]
+        public async Task<IActionResult> CancelOrder(int id)
+        {
+            var userIdString = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(userIdString, out Guid userId))
+                return Unauthorized();
+
+            var order = await _context.Orders
+                .Include(o => o.OrderItems)
+                    .ThenInclude(oi => oi.ProductVariant)
+                .FirstOrDefaultAsync(o => o.Id == id && o.UserId == userId);
+
+            if (order == null)
+                return NotFound("Không tìm thấy đơn hàng của bạn.");
+
+            // Chỉ cho phép hủy nếu đơn hàng đang ở trạng thái Pending (1) hoặc Processing (2)
+            if (order.OrderStatusId != 1 && order.OrderStatusId != 2)
+                return BadRequest("Bạn không thể hủy đơn hàng này vì nó đã được giao cho đơn vị vận chuyển hoặc đã xử lý xong.");
+
+            // Trạng thái 5 là Cancelled (Đã hủy)
+            order.OrderStatusId = 5;
+
+            // Xử lý tồn kho: Trả lại ReservedStock cho kho giữ chỗ
+            foreach (var item in order.OrderItems)
+            {
+                if (item.ProductVariant != null)
+                {
+                    item.ProductVariant.ReservedStock -= item.Quantity;
+                    if (item.ProductVariant.ReservedStock < 0) item.ProductVariant.ReservedStock = 0;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+
+            return Ok("Hủy đơn hàng thành công.");
+        }
+
+        // ================= CẬP NHẬT TRẠNG THÁI ĐƠN HÀNG (ADMIN) =================
+        [HttpPut("{id}/status")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateOrderStatus(int id, [FromBody] int newStatusId)
+        {
+            var order = await _context.Orders
+                .Include(o => o.OrderItems)
+                    .ThenInclude(oi => oi.ProductVariant)
+                .FirstOrDefaultAsync(o => o.Id == id);
+
+            if (order == null)
+                return NotFound("Không tìm thấy đơn hàng.");
+
+            var statusExists = await _context.OrderStatuses.AnyAsync(s => s.Id == newStatusId);
+            if (!statusExists)
+                return BadRequest("Trạng thái đơn hàng không hợp lệ.");
+
+            int oldStatusId = order.OrderStatusId;
+            if (oldStatusId == newStatusId)
+                return Ok("Trạng thái không đổi.");
+
+            // Các trạng thái cuối cùng (Cancelled, Return_failed, Refunded) không cho phép thay đổi nữa
+            // Còn Completed chỉ cho phép chuyển sang Refunded
+            if (oldStatusId == 5 || oldStatusId == 6 || oldStatusId == 7 || (oldStatusId == 4 && newStatusId != 7))
+            {
+                return BadRequest("Đơn hàng đã ở trạng thái kết thúc, không thể thay đổi trạng thái này.");
+            }
+
+            // Xử lý logic tồn kho (ReservedStock và TotalStock)
+            bool oldIsReserving = (oldStatusId == 1 || oldStatusId == 2 || oldStatusId == 3);
+
+            // 1. Chuyển từ Đang giữ hàng -> Completed (Đã giao hàng thành công)
+            if (oldIsReserving && newStatusId == 4)
+            {
+                foreach (var item in order.OrderItems)
+                {
+                    if (item.ProductVariant != null)
+                    {
+                        // Giảm trừ thực tế từ kho tổng và giải phóng kho giữ chỗ
+                        item.ProductVariant.TotalStock -= item.Quantity;
+                        item.ProductVariant.ReservedStock -= item.Quantity;
+
+                        if (item.ProductVariant.TotalStock < 0) item.ProductVariant.TotalStock = 0;
+                        if (item.ProductVariant.ReservedStock < 0) item.ProductVariant.ReservedStock = 0;
+                    }
+                }
+            }
+            // 2. Chuyển từ Đang giữ hàng -> Cancelled (Hủy) hoặc Return_failed (Giao hàng thất bại / Hoàn hàng)
+            else if (oldIsReserving && (newStatusId == 5 || newStatusId == 6))
+            {
+                foreach (var item in order.OrderItems)
+                {
+                    if (item.ProductVariant != null)
+                    {
+                        // Giải phóng kho giữ chỗ, trả lại số lượng AvailableStock cho khách khác mua
+                        item.ProductVariant.ReservedStock -= item.Quantity;
+                        if (item.ProductVariant.ReservedStock < 0) item.ProductVariant.ReservedStock = 0;
+                    }
+                }
+            }
+            // 3. Chuyển từ Completed (Đã giao) -> Refunded (Đổi trả / Hoàn tiền)
+            else if (oldStatusId == 4 && newStatusId == 7)
+            {
+                foreach (var item in order.OrderItems)
+                {
+                    if (item.ProductVariant != null)
+                    {
+                        // Cộng lại hàng vào kho tổng vì khách đã hoàn trả sản phẩm
+                        item.ProductVariant.TotalStock += item.Quantity;
+                    }
+                }
+            }
+
+            order.OrderStatusId = newStatusId;
+            await _context.SaveChangesAsync();
+
+            return Ok("Cập nhật trạng thái đơn hàng và xử lý tồn kho thành công.");
         }
     }
 }

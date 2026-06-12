@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hồ sơ cá nhân - PhoneStore</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .profile-container { display: flex; gap: 2rem; align-items: flex-start; }
+        .section-card { flex: 1; background: var(--surface-color); padding: 1.5rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .address-card { border: 1px solid var(--border-color); padding: 1rem; border-radius: 6px; margin-bottom: 1rem; position: relative; }
+        .address-card.default { border-color: var(--primary-color); background: #f0f8ff; }
+        .address-actions { position: absolute; top: 1rem; right: 1rem; display: flex; gap: 0.5rem; }
+        .btn-small { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="/" class="logo">PhoneStore</a>
+        <nav>
+            <a href="/">Trang Chủ</a>
+            <div id="user-links" class="flex gap-1 align-center" style="display: none;">
+                <span id="username-display" style="color: var(--text-secondary); font-size: 0.9rem;"></span>
+                <a href="/profile.html" style="color: var(--accent-hover)">Hồ sơ</a>
+                <a href="/cart.html">🛒 Giỏ hàng</a>
+                <a href="/my-orders.html">Đơn hàng của tôi</a>
+                <a href="#" onclick="logout()">Đăng xuất</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h2 class="mb-2">Quản lý Tài khoản</h2>
+        <div class="profile-container">
+            <!-- Cập nhật tài khoản -->
+            <div class="section-card">
+                <h3>Thông tin cá nhân</h3>
+                <form id="profile-form" onsubmit="handleProfileUpdate(event)">
+                    <div class="form-group">
+                        <label>Tên đăng nhập (Không thể đổi)</label>
+                        <input type="text" id="prof-username" class="form-input" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="prof-email" class="form-input" required>
+                    </div>
+                    <hr class="mb-2 mt-2">
+                    <h4>Đổi mật khẩu (Bỏ trống nếu không đổi)</h4>
+                    <div class="form-group">
+                        <label>Mật khẩu cũ</label>
+                        <input type="password" id="prof-oldpwd" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label>Mật khẩu mới</label>
+                        <input type="password" id="prof-newpwd" class="form-input">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Cập nhật thông tin</button>
+                </form>
+            </div>
+
+            <!-- Quản lý địa chỉ -->
+            <div class="section-card">
+                <div class="flex" style="justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3>Sổ địa chỉ</h3>
+                    <button class="btn btn-primary btn-small" onclick="openAddressModal()">+ Thêm mới</button>
+                </div>
+                <div id="address-list">
+                    <p>Đang tải địa chỉ...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Thêm/Sửa địa chỉ -->
+    <div id="address-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:100; align-items:center; justify-content:center;">
+        <div style="background:black; padding:2rem; border-radius:8px; width:400px; max-width:90%;">
+            <h3 id="modal-title">Thêm địa chỉ</h3>
+            <form id="address-form" onsubmit="handleSaveAddress(event)">
+                <input type="hidden" id="addr-id">
+                <div class="form-group">
+                    <label>Tên người nhận</label>
+                    <input type="text" id="addr-name" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label>Số điện thoại</label>
+                    <input type="text" id="addr-phone" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label>Địa chỉ cụ thể</label>
+                    <input type="text" id="addr-line" class="form-input" required>
+                </div>
+                <div class="flex gap-1 mb-1">
+                    <div style="flex:1">
+                        <label>Tỉnh/Thành</label>
+                        <select id="addr-prov" class="form-input" required>
+                            <option value="">-- Chọn Tỉnh / Thành phố --</option>
+                        </select>
+                    </div>
+                    <div style="flex:1">
+                        <label>Phường/Xã</label>
+                        <select id="addr-ward" class="form-input" required>
+                            <option value="">-- Chọn Phường / Xã --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group flex gap-1 align-center">
+                    <input type="checkbox" id="addr-default">
+                    <label for="addr-default" style="margin:0">Đặt làm địa chỉ mặc định</label>
+                </div>
+                <div class="flex gap-1 mt-2">
+                    <button type="submit" class="btn btn-primary flex-1">Lưu</button>
+                    <button type="button" class="btn flex-1" onclick="closeAddressModal()">Hủy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        async function loadProfile() {
+            try {
+                const user = await fetchApi('/User/me');
+                document.getElementById('prof-username').value = user.username;
+                document.getElementById('prof-email').value = user.email;
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function handleProfileUpdate(e) {
+            e.preventDefault();
+            const email = document.getElementById('prof-email').value;
+            const oldPwd = document.getElementById('prof-oldpwd').value;
+            const newPwd = document.getElementById('prof-newpwd').value;
+
+            try {
+                await fetchApi('/User/me', {
+                    method: 'PUT',
+                    body: JSON.stringify({ email, oldPassword: oldPwd, newPassword: newPwd })
+                });
+                alert('Cập nhật thông tin thành công!');
+                document.getElementById('prof-oldpwd').value = '';
+                document.getElementById('prof-newpwd').value = '';
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        async function loadAddresses() {
+            try {
+                const addresses = await fetchApi('/ShippingInfo');
+                const list = document.getElementById('address-list');
+                if (addresses.length === 0) {
+                    list.innerHTML = '<p style="color:var(--text-secondary)">Bạn chưa có địa chỉ giao hàng nào.</p>';
+                    return;
+                }
+
+                list.innerHTML = '';
+                addresses.forEach(addr => {
+                    const card = document.createElement('div');
+                    card.className = `address-card ${addr.isDefault ? 'default' : ''}`;
+                    card.innerHTML = `
+                        <div class="address-actions">
+                            <button class="btn btn-small" onclick='openAddressModal(${JSON.stringify(addr)})'>Sửa</button>
+                            <button class="btn btn-small" style="background:var(--danger-color);color:white;" onclick="deleteAddress(${addr.id})">Xóa</button>
+                        </div>
+                        <h4 style="margin-bottom:0.5rem">${addr.recipientName} - ${addr.phoneNumber}</h4>
+                        <p style="margin:0;font-size:0.9rem">${addr.addressLine}, ${addr.wardName}, ${addr.provinceName}</p>
+                        ${addr.isDefault ? '<span class="badge" style="background:var(--primary-color);color:white;font-size:0.7rem;margin-top:0.5rem;display:inline-block;">Mặc định</span>' : ''}
+                    `;
+                    list.appendChild(card);
+                });
+            } catch (err) {
+                document.getElementById('address-list').innerHTML = '<p>Lỗi tải danh sách địa chỉ.</p>';
+            }
+        }
+
+        async function loadProfileProvinces() {
+            try {
+                const provinces = await fetchApi('/Location/provinces');
+                const select = document.getElementById('addr-prov');
+                provinces.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.id;
+                    opt.textContent = p.name;
+                    select.appendChild(opt);
+                });
+            } catch(e) { console.error(e); }
+        }
+
+        async function loadProfileWards(provinceId) {
+            const select = document.getElementById('addr-ward');
+            select.innerHTML = '<option value="">-- Chọn Phường / Xã --</option>';
+            if(!provinceId) return;
+            try {
+                const wards = await fetchApi(`/Location/provinces/${provinceId}/wards`);
+                wards.forEach(w => {
+                    const opt = document.createElement('option');
+                    opt.value = w.id;
+                    opt.textContent = w.name;
+                    select.appendChild(opt);
+                });
+            } catch(e) { console.error(e); }
+        }
+
+        document.getElementById('addr-prov').addEventListener('change', async function(e) {
+            await loadProfileWards(e.target.value);
+        });
+
+        async function openAddressModal(addr = null) {
+            document.getElementById('address-modal').style.display = 'flex';
+            if (addr) {
+                document.getElementById('modal-title').textContent = 'Sửa địa chỉ';
+                document.getElementById('addr-id').value = addr.id;
+                document.getElementById('addr-name').value = addr.recipientName;
+                document.getElementById('addr-phone').value = addr.phoneNumber;
+                document.getElementById('addr-line').value = addr.addressLine;
+                document.getElementById('addr-prov').value = addr.provinceId;
+                await loadProfileWards(addr.provinceId);
+                document.getElementById('addr-ward').value = addr.wardId;
+                document.getElementById('addr-default').checked = addr.isDefault;
+            } else {
+                document.getElementById('modal-title').textContent = 'Thêm địa chỉ';
+                document.getElementById('address-form').reset();
+                document.getElementById('addr-id').value = '';
+                document.getElementById('addr-ward').innerHTML = '<option value="">-- Chọn Phường / Xã --</option>';
+            }
+        }
+
+        function closeAddressModal() {
+            document.getElementById('address-modal').style.display = 'none';
+        }
+
+        async function handleSaveAddress(e) {
+            e.preventDefault();
+            const id = document.getElementById('addr-id').value;
+            const data = {
+                recipientName: document.getElementById('addr-name').value,
+                phoneNumber: document.getElementById('addr-phone').value,
+                addressLine: document.getElementById('addr-line').value,
+                wardId: document.getElementById('addr-ward').value,
+                isDefault: document.getElementById('addr-default').checked
+            };
+
+            try {
+                if (id) {
+                    await fetchApi(`/ShippingInfo/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+                    alert('Cập nhật địa chỉ thành công');
+                } else {
+                    await fetchApi('/ShippingInfo', { method: 'POST', body: JSON.stringify(data) });
+                    alert('Thêm địa chỉ thành công');
+                }
+                closeAddressModal();
+                loadAddresses();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        async function deleteAddress(id) {
+            if (!confirm('Bạn có chắc muốn xóa địa chỉ này?')) return;
+            try {
+                await fetchApi(`/ShippingInfo/${id}`, { method: 'DELETE' });
+                alert('Đã xóa địa chỉ');
+                loadAddresses();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadProfile();
+            loadAddresses();
+            loadProfileProvinces();
+        });
+    </script>
+</body>
+</html>

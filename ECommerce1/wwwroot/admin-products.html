@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Sản phẩm - PhoneStore Admin</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <a href="/" class="logo">PhoneStore Admin</a>
+        <nav>
+            <a href="/admin.html">Đơn hàng</a>
+            <a href="/admin-products.html" style="color: var(--accent-hover)">Sản phẩm</a>
+            <a href="/">Về Trang Chủ</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="flex justify-between align-center mb-2">
+            <h2>Quản lý Sản phẩm</h2>
+            <button class="btn btn-primary" onclick="openModal()">+ Thêm Sản phẩm</button>
+        </div>
+        
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Hình ảnh</th>
+                        <th>Tên sản phẩm</th>
+                        <th>Giá bán</th>
+                        <th>Tồn kho</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody id="products-tbody">
+                    <tr><td colspan="7" class="text-center">Đang tải danh sách sản phẩm...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Modal Form -->
+    <div class="modal-overlay" id="product-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Thêm Sản phẩm</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="product-form">
+                <input type="hidden" id="prod-id">
+                <input type="hidden" id="prod-thumbnail">
+                <input type="hidden" id="prod-mainimage">
+
+                <div class="form-group">
+                    <label>Danh mục</label>
+                    <select id="prod-category" class="form-control" required>
+                        <option value="">Chọn danh mục...</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Tên sản phẩm</label>
+                    <input type="text" id="prod-name" class="form-control" required oninput="generateSlug(this.value)">
+                </div>
+                <div class="form-group">
+                    <label>Đường dẫn (Slug)</label>
+                    <input type="text" id="prod-slug" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Giá bán (VNĐ)</label>
+                    <input type="number" id="prod-price" class="form-control" required min="0">
+                </div>
+                <div class="form-group">
+                    <label>Tồn kho ban đầu</label>
+                    <input type="number" id="prod-stock" class="form-control" required min="0">
+                </div>
+                <div class="form-group">
+                    <label>Mô tả chi tiết</label>
+                    <textarea id="prod-desc" class="form-control" rows="3"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>Ảnh đại diện (Thumbnail)</label>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <input type="file" id="file-thumbnail" class="form-control" accept="image/*" onchange="uploadImage(this, 'prod-thumbnail')">
+                        <img id="preview-thumbnail" src="" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; display: none;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Ảnh chi tiết (Main Image)</label>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <input type="file" id="file-mainimage" class="form-control" accept="image/*" onchange="uploadImage(this, 'prod-mainimage')">
+                        <img id="preview-mainimage" src="" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; display: none;">
+                    </div>
+                </div>
+                
+                <div class="form-group" style="display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="checkbox" id="prod-active" checked>
+                    <label for="prod-active" style="margin: 0;">Đang kinh doanh (Active)</label>
+                </div>
+
+                <div style="margin-top: 1.5rem;">
+                    <button type="submit" class="btn btn-success" style="width: 100%">Lưu Sản phẩm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script>
+        // Utilities
+        function generateSlug(text) {
+            const slug = text.toString().toLowerCase()
+                .replace(/\s+/g, '-')           
+                .replace(/[^\w\-]+/g, '')       
+                .replace(/\-\-+/g, '-')         
+                .replace(/^-+/, '')             
+                .replace(/-+$/, '');
+            document.getElementById('prod-slug').value = slug;
+        }
+
+        // Modal Management
+        const modal = document.getElementById('product-modal');
+        function openModal(prod = null) {
+            modal.classList.add('active');
+            const form = document.getElementById('product-form');
+            form.reset();
+            document.getElementById('preview-thumbnail').style.display = 'none';
+            document.getElementById('preview-mainimage').style.display = 'none';
+            document.getElementById('prod-thumbnail').value = '';
+            document.getElementById('prod-mainimage').value = '';
+
+            if (prod) {
+                document.getElementById('modal-title').textContent = 'Chỉnh sửa Sản phẩm';
+                document.getElementById('prod-id').value = prod.id;
+                document.getElementById('prod-name').value = prod.name;
+                document.getElementById('prod-slug').value = prod.slug;
+                document.getElementById('prod-category').value = prod.categoryId;
+                document.getElementById('prod-price').value = prod.basePrice;
+                document.getElementById('prod-stock').value = prod.totalStock;
+                document.getElementById('prod-desc').value = prod.description || '';
+                document.getElementById('prod-active').checked = prod.isActive;
+                
+                if (prod.thumbnailImage) {
+                    document.getElementById('prod-thumbnail').value = prod.thumbnailImage;
+                    document.getElementById('preview-thumbnail').src = prod.thumbnailImage.startsWith('http') ? prod.thumbnailImage : '/uploads/' + prod.thumbnailImage;
+                    document.getElementById('preview-thumbnail').style.display = 'block';
+                }
+                if (prod.mainImage) {
+                    document.getElementById('prod-mainimage').value = prod.mainImage;
+                    document.getElementById('preview-mainimage').src = prod.mainImage.startsWith('http') ? prod.mainImage : '/uploads/' + prod.mainImage;
+                    document.getElementById('preview-mainimage').style.display = 'block';
+                }
+            } else {
+                document.getElementById('modal-title').textContent = 'Thêm Sản phẩm';
+                document.getElementById('prod-id').value = '';
+            }
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        // Image Upload
+        async function uploadImage(inputElem, hiddenInputId) {
+            const file = inputElem.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const token = getToken();
+                const headers = {};
+                if (token) headers['Authorization'] = `Bearer ${token}`;
+
+                const response = await fetch('/api/Upload/cloud', {
+                    method: 'POST',
+                    headers: headers,
+                    body: formData
+                });
+
+                if (response.status === 401) {
+                    showToast('Phiên đăng nhập hết hạn', 'error');
+                    return;
+                }
+
+                const data = await response.json();
+                if (response.ok) {
+                    // Update hidden input and preview
+                    document.getElementById(hiddenInputId).value = data.url;
+                    
+                    const previewId = hiddenInputId.replace('prod-', 'preview-');
+                    const img = document.getElementById(previewId);
+                    img.src = data.url;
+                    img.style.display = 'block';
+                    
+                    showToast('Tải ảnh thành công');
+                } else {
+                    showToast(data.message || 'Lỗi tải ảnh', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Không thể kết nối đến server tải ảnh', 'error');
+            }
+        }
+
+        // Fetch Initial Data
+        async function loadCategories() {
+            try {
+                const cats = await fetchApi('/Category');
+                const select = document.getElementById('prod-category');
+                
+                if (cats && cats.length > 0) {
+                    cats.forEach(c => {
+                        const opt = document.createElement('option');
+                        opt.value = c.id;
+                        opt.textContent = c.name;
+                        select.appendChild(opt);
+                    });
+                } else {
+                    // Tự động tạo 1 danh mục mặc định nếu chưa có
+                    const res = await fetchApi('/Category', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            name: "Điện thoại Mặc định",
+                            slug: "dien-thoai-mac-dinh",
+                            description: "Tự tạo",
+                            iconUrl: "",
+                            metaTitle: "",
+                            metaDescription: "",
+                            isActive: true
+                        })
+                    });
+                    
+                    // Reload category again
+                    const cats2 = await fetchApi('/Category');
+                    if(cats2) {
+                        cats2.forEach(c => {
+                            const opt = document.createElement('option');
+                            opt.value = c.id;
+                            opt.textContent = c.name;
+                            select.appendChild(opt);
+                        });
+                    }
+                }
+            } catch (err) { console.log(err); }
+        }
+
+        async function loadProducts() {
+            try {
+                const products = await fetchApi('/Product');
+                const tbody = document.getElementById('products-tbody');
+                
+                if (!products || products.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center">Chưa có sản phẩm nào</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                products.forEach(p => {
+                    const tr = document.createElement('tr');
+                    const imgUrl = p.thumbnailImage ? (p.thumbnailImage.startsWith('http') ? p.thumbnailImage : '/uploads/' + p.thumbnailImage) : 'https://placehold.co/100x100/1e293b/fff?text=No+Img';
+                    
+                    tr.innerHTML = `
+                        <td>${p.id}</td>
+                        <td><img src="${imgUrl}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
+                        <td><strong>${p.name}</strong><br><small style="color:var(--text-secondary)">${p.slug}</small></td>
+                        <td style="color: var(--accent-hover)">${new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p.basePrice)}</td>
+                        <td>${p.availableStock}/${p.totalStock}</td>
+                        <td>${p.isActive ? '<span class="badge badge-completed">Hiển thị</span>' : '<span class="badge badge-cancelled">Đã ẩn</span>'}</td>
+                        <td>
+                            <button class="btn btn-primary" style="padding: 0.25rem 0.5rem; font-size: 0.8rem" onclick='openModal(${JSON.stringify(p).replace(/'/g, "&apos;")})'>Sửa</button>
+                            <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.8rem" onclick="deleteProduct(${p.id})">Xóa</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error(err);
+                document.getElementById('products-tbody').innerHTML = '<tr><td colspan="7" class="text-center">Lỗi tải danh sách sản phẩm. Cần đăng nhập Admin?</td></tr>';
+            }
+        }
+
+        async function deleteProduct(id) {
+            if(!confirm('Xác nhận xóa sản phẩm (Xóa mềm)?')) return;
+            try {
+                await fetchApi(`/Product/${id}`, { method: 'DELETE' });
+                showToast('Đã ẩn sản phẩm');
+                loadProducts();
+            } catch (err) { }
+        }
+
+        document.getElementById('product-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const payload = {
+                name: document.getElementById('prod-name').value,
+                slug: document.getElementById('prod-slug').value,
+                description: document.getElementById('prod-desc').value,
+                basePrice: parseFloat(document.getElementById('prod-price').value),
+                totalStock: parseInt(document.getElementById('prod-stock').value),
+                isActive: document.getElementById('prod-active').checked,
+                categoryId: parseInt(document.getElementById('prod-category').value),
+                thumbnailImage: document.getElementById('prod-thumbnail').value,
+                mainImage: document.getElementById('prod-mainimage').value,
+                images: ''
+            };
+
+            const id = document.getElementById('prod-id').value;
+            const isEdit = id && id.length > 0;
+
+            try {
+                let savedProductResponse = await fetchApi(isEdit ? `/Product/${id}` : '/Product', {
+                    method: isEdit ? 'PUT' : 'POST',
+                    body: JSON.stringify(payload)
+                });
+                
+                showToast(isEdit ? 'Cập nhật thành công' : 'Thêm sản phẩm thành công');
+                closeModal();
+                loadProducts();
+
+                // Tạo tự động 1 Variant nếu là Thêm Mới để nó hiển thị ở frontend (Vì frontend hiển thị variant)
+                if (!isEdit) {
+                    // Để tạo variant, ta cần biết ID của Product vừa tạo. 
+                    // Tuy nhiên API POST /api/Product hiện trả về string "Tạo sản phẩm thành công" chứ không phải object.
+                    // Chúng ta sẽ fetch lại list product để lấy ID thằng mới nhất, hoặc đơn giản là tạo API riêng.
+                    // Ở đây để giải quyết nhanh, ta sẽ fetch list, lấy product mới nhất, rồi tạo variant cho nó.
+                    const allProds = await fetchApi('/Product');
+                    if(allProds && allProds.length > 0) {
+                        const newProd = allProds.sort((a,b) => b.id - a.id)[0];
+                        await fetchApi('/ProductVariant', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                name: newProd.name + " - Tiêu chuẩn",
+                                price: newProd.basePrice,
+                                totalStock: newProd.totalStock,
+                                productId: newProd.id,
+                                imageId: newProd.thumbnailImage
+                            })
+                        });
+                    }
+                }
+            } catch (err) { }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCategories();
+            loadProducts();
+        });
+    </script>
+</body>
+</html>
